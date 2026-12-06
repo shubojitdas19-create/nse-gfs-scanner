@@ -10,7 +10,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
  * segment: 'futures' -> {33489}, 'cash' -> cash
  */
 export function buildChartinkClause(segment, rules) {
-  const segToken = segment === 'cash' ? 'cash' : '{33489}';
+  const segToken = segment === 'cash' ? '{cash}' : '{33489}';
   const clauses = [
     `monthly rsi( 14 ) >= ${rules.monthlyMin}`,
     `monthly rsi( 14 ) <= ${rules.monthlyMax}`,
