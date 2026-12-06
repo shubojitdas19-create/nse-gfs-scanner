@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NSE GFS Scanner &amp; Multi-Timeframe Chart Viewer</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body data-active-tab="scanner">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>NSE GFS Scanner</h1>
+        <p class="subtitle">Multi-Timeframe RSI Screener + Chart Terminal</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="schedule-pill" id="scheduleStatusPill" title="Daily weekday auto-scan in IST">
+        <span class="dot" id="schedDot"></span>
+        <span id="schedLabel">Auto-Scan: Off</span>
+      </div>
+      <button class="btn btn-secondary btn-icon" id="themeToggleBtn" title="Switch Light / Dark mode" aria-label="Toggle theme">
+        <span id="themeIcon">☀️</span>
+      </button>
+      <button class="btn btn-secondary" id="openScheduleBtn">Schedule</button>
+      <button class="btn btn-secondary" id="openHistoryBtn">History</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Scanner Controls Section -->
+    <section class="card controls-card tab-section" data-tab="scanner">
+      <div class="beginner-guide" id="beginnerGuide">
+        <div class="guide-header">
+          <div>
+            <strong>How it works (3 simple steps)</strong>
+            <span class="guide-sub">Powered by live Chartink NSE data + 3-timeframe chart verification</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="toggleGuideBtn" type="button">Hide Guide</button>
+        </div>
+        <div class="guide-steps" id="guideSteps">
+          <div class="guide-step">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Pick Market &amp; Strategy</strong>
+              <p>Choose <em>Chartink: NSE F&amp;O</em> (like the video) and a strategy. No setup needed.</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Find Matching Stocks</strong>
+              <p>We filter stocks where <b>Monthly &amp; Weekly</b> trends are strong (&gt;60 RSI) and <b>Daily</b> is in a buy zone.</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Verify on Charts</strong>
+              <p>Tap any stock to check its candles, Bollinger Bands, and volume before taking a trade.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="simple-controls">
+        <div class="field">
+          <label for="universeSelect">1. Which Market to Scan?</label>
+          <select id="universeSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="presetSelect">2. What Setup to Look For?</label>
+          <select id="presetSelect"></select>
+          <span class="preset-help" id="presetHelpText">Strong Monthly &amp; Weekly uptrend (&gt;60) with a healthy Daily pullback (38–45).</span>
+          <details class="setup-explainer">
+            <summary>What do Pullback &amp; Breakout mean?</summary>
+            <div class="explainer-body">
+              <p><b>Pullback Buy (Classic GFS):</b> The stock is in a strong long-term uptrend (Monthly &amp; Weekly RSI &gt; 60), but has dipped briefly on the Daily chart (RSI 38–45) — a lower-risk dip-buying zone.</p>
+              <p><b>Momentum Breakout (Advance GFS):</b> Monthly, Weekly, and Daily RSI are all strong (~60+). The stock is already moving up with strong momentum.</p>
+              <p><b>Near-Setup Watchlist (Relaxed GFS):</b> Slightly wider range (Weekly &gt; 59, Daily 35–48) to catch stocks that are almost ready.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="field action-field">
+          <button class="btn btn-primary btn-run" id="runScanBtn">Find Matching Stocks</button>
+          <button class="btn btn-ghost btn-sm" id="toggleAdvancedBtn" type="button">Customize RSI Rules (Advanced)</button>
+        </div>
+      </div>
+
+      <div class="advanced-panel hidden" id="advancedPanel">
+        <div class="controls-grid">
+          <div class="field rsi-group">
+            <label>Monthly RSI(14) <span class="tag">Long-Term Trend</span></label>
+            <div class="range-pair">
+              <input type="number" id="mMin" value="60" min="0" max="100" step="0.5" inputmode="decimal" />
+              <span>to</span>
+              <input type="number" id="mMax" value="100" min="0" max="100" step="0.5" inputmode="decimal" />
+            </div>
+          </div>
+
+          <div class="field rsi-group">
+            <label>Weekly RSI(14) <span class="tag">Medium-Term</span></label>
+            <div class="range-pair">
+              <input type="number" id="wMin" value="60" min="0" max="100" step="0.5" inputmode="decimal" />
+              <span>to</span>
+              <input type="number" id="wMax" value="100" min="0" max="100" step="0.5" inputmode="decimal" />
+            </div>
+          </div>
+
+          <div class="field rsi-group">
+            <label>Daily RSI(14) <span class="tag">Entry Timing</span></label>
+            <div class="range-pair">
+              <input type="number" id="dMin" value="38" min="0" max="100" step="0.5" inputmode="decimal" />
+              <span>to</span>
+              <input type="number" id="dMax" value="45" min="0" max="100" step="0.5" inputmode="decimal" />
+            </div>
+          </div>
+
+          <div class="field checkbox-field">
+            <label class="checkbox-label">
+              <input type="checkbox" id="volCheck" />
+              <span>Volume &ge; 20-Day Average</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="customSymbolsWrap" class="custom-symbols hidden">
+        <label for="customSymbolsInput">Custom NSE Symbols (comma or space separated, e.g. RELIANCE, MCX, TATACOMM)</label>
+        <input type="text" id="customSymbolsInput" placeholder="RELIANCE, TCS, MCX, APOLLOHOSP, TATACOMM" />
+      </div>
+
+      <div class="scan-meta-bar">
+        <span id="scanStatusText">Ready. Tap <b>Find Matching Stocks</b> to run a live Chartink scan.</span>
+        <div class="export-actions">
+          <button class="btn btn-ghost" id="copyMdBtn" disabled>Copy Markdown</button>
+          <button class="btn btn-ghost" id="exportCsvBtn" disabled>Export CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results + Chart Viewer Workspace -->
+    <section class="workspace-grid">
+      <div class="card results-card tab-section" data-tab="results">
+        <div class="card-header">
+          <h2>Matched Stocks <span class="badge" id="matchCountBadge">0</span></h2>
+          <div class="quick-lookup">
+            <input type="text" id="quickSymbolInput" placeholder="Ticker (e.g. RELIANCE)" />
+            <button class="btn btn-secondary btn-sm" id="quickLookupBtn">Chart</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th class="num">Price (₹)</th>
+                <th class="num">Chg %</th>
+                <th class="num">M-RSI</th>
+                <th class="num">W-RSI</th>
+                <th class="num">D-RSI</th>
+                <th class="num">Vol/Avg</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr>
+                <td colspan="7" class="empty-cell">Run a scan to see matching NSE stocks, or enter any ticker above to inspect its 3-pane charts.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3-Pane Chart Viewer -->
+      <div class="card charts-card tab-section" data-tab="charts">
+        <div class="card-header">
+          <div>
+            <h2 id="chartTitle">Multi-Timeframe Chart Viewer</h2>
+            <p class="chart-sub" id="chartSub">Select a stock or search a ticker to view Monthly, Weekly &amp; Daily charts with Bollinger Bands (20,2) and RSI(14).</p>
+          </div>
+          <div class="chart-header-right">
+            <div class="tf-switcher" id="tfSwitcher">
+              <button class="tf-btn active" data-tf="all">All 3</button>
+              <button class="tf-btn" data-tf="daily">Daily</button>
+              <button class="tf-btn" data-tf="weekly">Weekly</button>
+              <button class="tf-btn" data-tf="monthly">Monthly</button>
+            </div>
+            <div class="legend-pills">
+              <span class="pill bb">BB (20,2)</span>
+              <span class="pill rsi">RSI (14)</span>
+              <span class="pill vol">Volume</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="three-panes" data-tf-view="all" id="threePanes">
+          <div class="pane" data-pane="monthly">
+            <div class="pane-header">
+              <span>Monthly (Grandfather)</span>
+              <span class="rsi-readout" id="mRsiReadout">RSI: —</span>
+            </div>
+            <div class="price-chart" id="chartMonthly"></div>
+            <div class="rsi-chart" id="rsiMonthly"></div>
+          </div>
+
+          <div class="pane" data-pane="weekly">
+            <div class="pane-header">
+              <span>Weekly (Father)</span>
+              <span class="rsi-readout" id="wRsiReadout">RSI: —</span>
+            </div>
+            <div class="price-chart" id="chartWeekly"></div>
+            <div class="rsi-chart" id="rsiWeekly"></div>
+          </div>
+
+          <div class="pane" data-pane="daily">
+            <div class="pane-header">
+              <span>Daily (Son)</span>
+              <span class="rsi-readout" id="dRsiReadout">RSI: —</span>
+            </div>
+            <div class="price-chart" id="chartDaily"></div>
+            <div class="rsi-chart" id="rsiDaily"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button class="bottom-nav-btn active" data-nav="scanner">
+      <span class="nav-ico">⚡</span>
+      <span>Scanner</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="results">
+      <span class="nav-ico">📋</span>
+      <span>Results <em class="nav-badge hidden" id="mobileMatchBadge">0</em></span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="charts">
+      <span class="nav-ico">📈</span>
+      <span>Charts</span>
+    </button>
+  </nav>
+
+  <!-- Schedule Modal -->
+  <div class="modal hidden" id="scheduleModal">
+    <div class="modal-backdrop" data-close="scheduleModal"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Daily Auto-Scan Schedule (IST)</h3>
+        <button class="btn-close" data-close="scheduleModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="checkbox-label">
+          <input type="checkbox" id="schedEnabled" />
+          <span>Enable automatic weekday scan (Mon–Fri)</span>
+        </label>
+        <div class="field">
+          <label for="schedTime">Run Time (IST, 24h)</label>
+          <input type="time" id="schedTime" value="16:10" />
+        </div>
+        <div class="field">
+          <label for="schedUniverse">Universe</label>
+          <select id="schedUniverse"></select>
+        </div>
+        <div class="field">
+          <label for="schedPreset">Preset</label>
+          <select id="schedPreset"></select>
+        </div>
+        <p class="hint">Runs automatically while this server is running and saves results to Scan History.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="runScheduleNowBtn">Run Now</button>
+        <button class="btn btn-secondary" data-close="scheduleModal">Cancel</button>
+        <button class="btn btn-primary" id="saveScheduleBtn">Save Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal hidden" id="historyModal">
+    <div class="modal-backdrop" data-close="historyModal"></div>
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <h3>Saved Scan History</h3>
+        <button class="btn-close" data-close="historyModal">&times;</button>
+      </div>
+      <div class="modal-body" id="historyBody">
+        <p class="hint">Loading history...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
