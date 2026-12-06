@@ -1,0 +1,13 @@
+{
+  "name": "nse-gfs-scanner",
+  "version": "1.0.0",
+  "description": "NSE GFS Multi-Timeframe RSI Stock Scanner & Chart Viewer",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
